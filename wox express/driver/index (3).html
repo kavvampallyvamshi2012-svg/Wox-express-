@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WoxExpress Driver App</title>
+    <!-- Mapbox CSS -->
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css" rel="stylesheet">
+    <!-- Mapbox Directions API -->
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-directions/v4.1.1/mapbox-gl-directions.css" type="text/css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --primary-dark: #0a1929;
+            --primary: #1a365d;
+            --primary-light: #2a4a80;
+            --secondary: #4299e1;
+            --accent: #63b3ed;
+            --text-light: #e2e8f0;
+            --text-muted: #a0aec0;
+            --success: #38a169;
+            --danger: #e53e3e;
+            --warning: #f6ad55;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--primary-dark);
+            color: var(--text-light);
+        }
+        
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Login Screen Styles */
+        .login-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            background-color: var(--primary-dark);
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        .login-logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 2rem;
+            animation: pulse 2s infinite ease-in-out;
+        }
+        
+        .login-form {
+            width: 100%;
+            max-width: 350px;
+            background-color: var(--primary);
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+            animation: slideInUp 0.6s ease-out;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .login-form:hover {
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+            transform: translateY(-5px);
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: 0.25rem;
+            background-color: var(--primary-dark);
+            color: var(--text-light);
+            font-size: 1rem;
+        }
+        
+        .form-input:focus {
+            outline: 1px solid var(--accent);
+        }
+        
+        .login-btn, .btn, .status-toggle, .logout-btn {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .login-btn:hover, .btn:hover, .logout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .login-btn:active, .btn:active, .logout-btn:active {
+            transform: translateY(1px);
+        }
+        
+        .login-btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.2), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+            pointer-events: none;
+        }
+        
+        .login-options {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+        
+        .remember-me {
+            display: flex;
+            align-items: center;
+        }
+        
+        .remember-me input {
+            margin-right: 0.5rem;
+        }
+        
+        .forgot-password {
+            color: var(--accent);
+            text-decoration: none;
+        }
+        
+        .forgot-password:hover {
+            text-decoration: underline;
+        }
+        
+        .login-error, .signup-error {
+            color: var(--danger);
+            text-align: center;
+            margin-top: 1rem;
+            display: none;
+        }
+        
+        .signup-link, .login-link {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+        
+        .signup-link a, .login-link a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .signup-link a:hover, .login-link a:hover {
+            text-decoration: underline;
+            opacity: 0.9;
+        }
+        
+        header {
+            background-color: var(--primary);
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .header-logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        .header-controls {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .notification-icon {
+            width: 2rem;
+            height: 2rem;
+            background-color: var(--primary-light);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .notification-icon:hover {
+            transform: scale(1.1);
+        }
+        
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 16px;
+            height: 16px;
+            background-color: var(--danger);
+            border-radius: 50%;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            display: none;
+        }
+        
+        .notification-dropdown {
+            position: absolute;
+            top: 4rem;
+            right: 1rem;
+            width: 300px;
+            background-color: var(--primary);
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            overflow: hidden;
+            display: none;
+            animation: slideInUp 0.3s ease-out;
+        }
+        
+        .notification-header {
+            padding: 0.75rem 1rem;
+            background-color: var(--primary-light);
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .notification-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .notification-item {
+            padding: 1rem;
+            border-bottom: 1px solid var(--primary-light);
+            transition: all 0.3s ease;
+        }
+        
+        .notification-item:hover {
+            background-color: var(--primary-light);
+        }
+        
+        .notification-title {
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+        
+        .notification-content {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .notification-time {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+        
+        .notification-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .notification-btn {
+            flex: 1;
+            padding: 0.5rem;
+            border: none;
+            border-radius: 0.25rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .notification-accept {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .notification-decline {
+            background-color: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+        
+        .no-notifications {
+            padding: 2rem 1rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+        
+        .status-toggle {
+            background-color: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.4s ease;
+        }
+        
+        .status-toggle.online {
+            background-color: var(--success);
+            animation: pulse 2s infinite;
+        }
+        
+        .profile-icon {
+            width: 2rem;
+            height: 2rem;
+            background-color: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .profile-icon:hover {
+            transform: scale(1.1);
+        }
+        
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .map-container {
+            flex: 1;
+            background-color: #2d3748;
+            position: relative;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .map-overlay {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            right: 1rem;
+            background-color: rgba(26, 54, 93, 0.9);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .map-container:hover .map-overlay {
+            transform: translateY(5px);
+        }
+        
+        .driver-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        
+        .ride-request {
+            background-color: var(--primary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: none;
+            animation: slideInUp 0.5s ease-out;
+        }
+        
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        
+        .request-type {
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        .request-price {
+            font-weight: bold;
+        }
+        
+        .request-timer {
+            color: var(--warning);
+            font-weight: bold;
+            text-align: center;
+            margin: 0.5rem 0;
+            transition: color 0.3s ease;
+        }
+        
+        .request-details {
+            margin: 0.5rem 0;
+        }
+        
+        .location {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .location-dot {
+            width: 0.75rem;
+            height: 0.75rem;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+        
+        .location-dot.pickup {
+            background-color: var(--success);
+        }
+        
+        .location-dot.dropoff {
+            background-color: var(--danger);
+        }
+        
+        .location-address {
+            font-size: 0.9rem;
+        }
+        
+        .request-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-accept {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-decline {
+            background-color: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+        
+        .active-ride {
+            background-color: var(--primary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: none;
+            animation: slideInUp 0.5s ease-out;
+        }
+        
+        .ride-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .ride-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.5rem 0;
+        }
+        
+        .ride-info-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--primary-light);
+            border-radius: 50%;
+        }
+        
+        .btn-arrived {
+            background-color: var(--accent);
+            color: var(--primary-dark);
+        }
+        
+        .btn-start {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-navigate {
+            background-color: var(--primary-light);
+            color: white;
+        }
+        
+        .btn-complete {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-cancel {
+            background-color: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+        
+        .btn-contact {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            background-color: var(--primary-light);
+            color: white;
+        }
+        
+        .no-rides {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+        
+        .request-trigger-btn {
+            background-color: var(--accent);
+            color: var(--primary-dark);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            margin-top: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .request-trigger-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .request-trigger-btn:active {
+            transform: translateY(1px);
+        }
+        
+        nav {
+            background-color: var(--primary);
+            display: flex;
+            justify-content: space-around;
+            padding: 0.75rem 0;
+            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.7rem;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-item.active {
+            color: var(--accent);
+        }
+        
+        .nav-item:hover {
+            transform: translateY(-3px);
+        }
+        
+        .nav-icon {
+            font-size: 1.25rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .earnings-panel, .profile-panel, .history-panel {
+            display: none;
+            padding: 1rem;
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .panel-header {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: var(--accent);
+        }
+        
+        .earnings-summary {
+            background-color: var(--primary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .earnings-total {
+            font-size: 2rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        
+        .earnings-period {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        
+        .earnings-details {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .earnings-stat {
+            text-align: center;
+        }
+        
+        .earnings-stat-value {
+            font-weight: bold;
+        }
+        
+        .earnings-stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .history-item {
+            background-color: var(--primary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .history-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        
+        .history-date {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+        
+        .history-price {
+            font-weight: bold;
+        }
+        
+        .profile-info {
+            background-color: var(--primary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .profile-info:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .profile-pic {
+            width: 4rem;
+            height: 4rem;
+            background-color: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .profile-pic:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+        
+        .profile-name {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+        
+        .profile-rating {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: var(--warning);
+        }
+        
+        .profile-field {
+            margin-bottom: 0.75rem;
+        }
+        
+        .profile-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+        
+        .profile-value {
+            font-weight: bold;
+        }
+        
+        .logout-btn {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            background-color: var(--danger);
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .loading-spinner {
+            border: 3px solid rgba(0, 0, 0, 0.1);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            width: 1.5rem;
+            height: 1.5rem;
+            animation: rotate 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .alert {
+            background-color: var(--primary-light);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: slideInUp 0.5s ease-out;
+        }
+        
+        .alert-success {
+            background-color: var(--success);
+        }
+        
+        .alert-danger {
+            background-color: var(--danger);
+        }
+        
+        .alert-warning {
+            background-color: var(--warning);
+            color: var(--primary-dark);
+        }
+        
+        /* Animation keyframes */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideInUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: -100% 0; }
+            100% { background-position: 100% 0; }
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes ripple {
+            to {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+        
+        /* Screen transitions */
+        #mainContent > div {
+            transition: all 0.4s ease;
+        }
+        
+        /* Ride request animation */
+        .ride-request {
+            animation: slideInUp 0.5s ease-out;
+        }
+        
+        .request-timer {
+            transition: color 0.3s ease;
+        }
+        
+        /* Active ride animations */
+        .active-ride {
+            animation: slideInUp 0.5s ease-out;
+        }
+        
+        /* Map animations */
+        .map-overlay {
+            transition: all 0.3s ease;
+        }
+        
+        .map-container:hover .map-overlay {
+            transform: translateY(5px);
+        }
+        
+        /* History item hover effect */
+        .history-item {
+            transition: all 0.3s ease;
+        }
+        
+        .history-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Profile screen animations */
+        .profile-info {
+            transition: all 0.3s ease;
+        }
+        
+        .profile-info:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .profile-pic {
+            transition: all 0.3s ease;
+        }
+        
+        .profile-pic:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+        
+        /* Alert animations */
+        .alert {
+            animation: slideInUp 0.5s ease-out;
+        }
+        
+        /* Glassmorphism effects */
+        .map-overlay, .profile-info, .earnings-summary, .history-item, .login-form {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .map-controls {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .map-btn {
+            width: 2.5rem;
+            height: 2.5rem;
+            background-color: var(--primary);
+            border: none;
+            border-radius: 50%;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .map-btn:hover {
+            transform: scale(1.1);
+            background-color: var(--primary-light);
+        }
+        
+        .driver-marker {
+            background-color: var(--accent);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            border: 3px solid white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+    <!-- Mapbox JS -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js"></script>
+    <!-- Mapbox Directions Plugin -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-directions/v4.1.1/mapbox-gl-directions.js"></script>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-container" id="loginScreen" style="opacity: 1; transition: opacity 0.3s ease;">
+        <div class="login-logo">WoxExpress</div>
+        <div class="login-form">
+            <div class="login-header">
+                <h2>Driver Login</h2>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email" class="form-label">Email or Phone</label>
+                    <input type="text" id="email" class="form-input" placeholder="Enter your email or phone" required>
+                </div>
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" class="form-input" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="login-btn">Login</button>
+                <div class="login-options">
+                    <div class="remember-me">
+                        <input type="checkbox" id="rememberMe">
+                        <label for="rememberMe">Remember me</label>
+                    </div>
+                    <a href="#" class="forgot-password">Forgot password?</a>
+                </div>
+                <div class="login-error" id="loginError">Invalid credentials. Please try again.</div>
+                <div class="signup-link" style="text-align: center; margin-top: 1rem;">
+                    Don't have an account? <a href="#" id="showSignupBtn">Sign Up</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sign-up Screen -->
+    <div class="login-container" id="signupScreen" style="display: none; opacity: 0; transition: opacity 0.3s ease;">
+        <div class="login-logo">WoxExpress</div>
+        <div class="login-form" style="max-height: 80vh; overflow-y: auto;">
+            <div class="login-header">
+                <h2>Driver Sign Up</h2>
+            </div>
+            <form id="signupForm">
+                <div class="form-group">
+                    <label for="fullName" class="form-label">Full Name</label>
+                    <input type="text" id="fullName" class="form-input" placeholder="Enter your full name" required>
+                </div>
+                <div class="form-group">
+                    <label for="signupEmail" class="form-label">Email</label>
+                    <input type="email" id="signupEmail" class="form-input" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone" class="form-label">Phone Number</label>
+                    <input type="tel" id="phone" class="form-input" placeholder="Enter your phone number" required>
+                </div>
+                <div class="form-group">
+                    <label for="signupPassword" class="form-label">Password</label>
+                    <input type="password" id="signupPassword" class="form-input" placeholder="Create a password" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword" class="form-label">Confirm Password</label>
+                    <input type="password" id="confirmPassword" class="form-input" placeholder="Confirm your password" required>
+                </div>
+                <div class="form-group">
+                    <label for="vehicle" class="form-label">Vehicle Model</label>
+                    <input type="text" id="vehicle" class="form-input" placeholder="Enter your vehicle model" required>
+                </div>
+                <div class="form-group">
+                    <label for="licensePlate" class="form-label">License Plate</label>
+                    <input type="text" id="licensePlate" class="form-input" placeholder="Enter your license plate" required>
+                </div>
+                <button type="submit" class="login-btn">Sign Up</button>
+                <div class="signup-error" id="signupError" style="color: var(--danger); text-align: center; margin-top: 1rem; display: none;">Error creating account. Please try again.</div>
+                <div class="login-link" style="text-align: center; margin-top: 1rem;">
+                    Already have an account? <a href="#" id="showLoginBtn">Login</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Container (initially hidden) -->
+    <div class="container" id="appContainer" style="display: none;">
+        <header>
+            <div class="header-logo">WoxExpress</div>
+            <div class="header-controls">
+                <button class="status-toggle" id="statusToggle">Offline</button>
+                <div class="notification-icon" id="notificationBtn">🔔
+                    <div class="notification-badge" id="notificationBadge">1</div>
+                </div>
+                <div class="profile-icon" id="profileBtn">D</div>
+            </div>
+        </header>
+        
+        <!-- Notification Dropdown -->
+        <div class="notification-dropdown" id="notificationDropdown">
+            <div class="notification-header">
+                <span>Notifications</span>
+                <span id="clearNotifications" style="cursor: pointer; font-size: 0.8rem;">Clear All</span>
+            </div>
+            <div class="notification-list" id="notificationList">
+                <div class="no-notifications" id="noNotifications">No notifications yet</div>
+            </div>
+        </div>
+        
+        <main id="mainContent">
+            <!-- Home screen -->
+            <div class="map-container" id="homeScreen">
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button class="map-btn" id="centerMapBtn">📍</button>
+                    <button class="map-btn" id="zoomInBtn">+</button>
+                    <button class="map-btn" id="zoomOutBtn">-</button>
+                </div>
+                <div class="map-overlay">
+                    <div class="driver-stats">
+                        <div class="stat">
+                            <div class="stat-value">₹4569.0</div>
+                            <div class="stat-label">Today</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">4</div>
+                            <div class="stat-label">Trips</div>
+                        </div>
+                        
+                        <div class="stat">
+                            <div class="stat-value">4.9</div>
+                            <div class="stat-label">Rating</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="ride-request" id="rideRequest">
+                    <div class="request-header">
+                        <div class="request-type">Standard Ride</div>
+                        <div class="request-price">₹1123.0</div>
+                    </div>
+                    <div class="request-timer">15s to respond</div>
+                    <div class="request-details">
+                        <div class="location">
+                            <div class="location-dot pickup"></div>
+                            <div class="location-address">Munipally, Telangana</div>
+                        </div>
+                        <div class="location">
+                            <div class="location-dot dropoff"></div>
+                            <div class="location-address">Sangareddy, Telangana</div>
+                        </div>
+                    </div>
+                    <div class="request-actions">
+                        <button class="btn btn-decline" id="declineBtn">Decline</button>
+                        <button class="btn btn-accept" id="acceptBtn">Accept</button>
+                    </div>
+                </div>
+                
+                <div class="active-ride" id="activeRide">
+                    <div class="ride-info">
+                        <div class="ride-info-icon">P</div>
+                        <div class="rider-name">manush.</div>
+                    </div>
+                    <div class="location">
+                        <div class="location-dot pickup"></div>
+                        <div class="location-address">Munipally, Telangana</div>
+                    </div>
+                    <div class="location">
+                        <div class="location-dot dropoff"></div>
+                        <div class="location-address">Sangareddy, Telangana</div>
+                    </div>
+                    <div class="ride-actions" id="pickupActions">
+                        <button class="btn btn-navigate">Navigate</button>
+                        <button class="btn btn-arrived" id="arrivedBtn">Arrived</button>
+                    </div>
+                    <div class="ride-actions" id="startActions" style="display: none;">
+                        <button class="btn btn-contact">Call Passenger</button>
+                        <button class="btn btn-start" id="startRideBtn">Start Trip</button>
+                    </div>
+                    <div class="ride-actions" id="dropoffActions" style="display: none;">
+                        <button class="btn btn-navigate">Navigate</button>
+                        <button class="btn btn-complete" id="completeBtn">Complete Trip</button>
+                    </div>
+                </div>
+                
+                <div class="no-rides" id="noRides" style="display: none;">
+                    <p>You're online and ready to receive ride requests.</p>
+                    <button class="request-trigger-btn" id="requestTriggerBtn">Simulate Ride Request</button>
+                </div>
+            </div>
+            
+            <!-- Earnings screen -->
+            <div class="earnings-panel" id="earningsScreen">
+                <div class="panel-header">Earnings</div>
+                <div class="earnings-summary">
+                    <div class="earnings-period">This Week</div>
+                    <div class="earnings-total">₹19785.0</div>
+                    <div class="earnings-details">
+                        <div class="earnings-stat">
+                            <div class="earnings-stat-value">9</div>
+                            <div class="earnings-stat-label">Trips</div>
+                        </div>
+                        <div class="earnings-stat">
+                            <div class="earnings-stat-value">32h</div>
+                            <div class="earnings-stat-label">Online</div>
+                        </div>
+                        <div class="earnings-stat">
+                            <div class="earnings-stat-value">₹385.0</div>
+                            <div class="earnings-stat-label">Per Hour</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-success">
+                    <div>Bonus achieved! ₹250 added to your earnings.</div>
+                </div>
+                
+                <div class="panel-header">Daily Breakdown</div>
+                <div class="history-list">
+                    <div class="history-item">
+                        <div class="history-header">
+                            <div class="history-date">Today</div>
+                            <div class="history-price">₹5145.0</div>
+                        </div>
+                        <div class="earnings-details">
+                            <div class="earnings-stat">
+                                <div class="earnings-stat-value">4</div>
+                                <div class="earnings-stat-label">Trips</div>
+                            </div>
+                            <div class="earnings-stat">
+                                <div class="earnings-stat-value">8h</div>
+                                <div class="earnings-stat-label">Online</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-header">
+                            <div class="history-date">Yesterday</div>
+                            <div class="history-price">₹6168.0</div>
+                        </div>
+                        <div class="earnings-details">
+                            <div class="earnings-stat">
+                                <div class="earnings-stat-value">6</div>
+                                <div class="earnings-stat-label">Trips</div>
+                            </div>
+                            <div class="earnings-stat">
+                                <div class="earnings-stat-value">10h</div>
+                                <div class="earnings-stat-label">Online</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- History screen -->
+            <div class="history-panel" id="historyScreen">
+                <div class="panel-header">Trip History</div>
+                <div class="history-list">
+                    <div class="history-item">
+                        <div class="history-header">
+                            <div class="request-type">Standard Ride</div>
+                            <div class="history-price">₹1123.0</div>
+                        </div>
+                        <div class="history-date">Today, 2:15 PM</div>
+                        <div class="location">
+                            <div class="location-dot pickup"></div>
+                            <div class="location-address">Munipally, Telangana</div>
+                        </div>
+                        <div class="location">
+                            <div class="location-dot dropoff"></div>
+                            <div class="location-address">Sangareddy, Telangana</div>
+                        </div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-header">
+                            <div class="request-type">Premium Ride</div>
+                            <div class="history-price">₹2235.75</div>
+                        </div>
+                        <div class="history-date">Today, 12:30 PM</div>
+                        <div class="location">
+                            <div class="location-dot pickup"></div>
+                            <div class="location-address">Munipally, Telangana</div>
+                        </div>
+                        <div class="location">
+                            <div class="location-dot dropoff"></div>
+                            <div class="location-address">Hyderabad, Telangana</div>
+                        </div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-header">
+                            <div class="request-type">Standard Ride</div>
+                            <div class="history-price">₹319.0</div>
+                        </div>
+                        <div class="history-date">Today, 10:45 AM</div>
+                        <div class="location">
+                            <div class="location-dot pickup"></div>
+                            <div class="location-address">Munipally, Telangana</div>
+                        </div>
+                        <div class="location">
+                            <div class="location-dot dropoff"></div>
+                            <div class="location-address">Zaheerabad, Telangana</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile screen -->
+            <div class="profile-panel" id="profileScreen">
+                <div class="panel-header">Driver Profile</div>
+                <div class="profile-info">
+                    <div class="profile-header">
+                        <div class="profile-pic">D</div>
+                        <div>
+                            <div class="profile-name">Rajesh kumar</div>
+                            <div class="profile-rating">★★★★★ 4.9</div>
+                        </div>
+                    </div>
+                    <div class="profile-field">
+                        <div class="profile-label">Email</div>
+                        <div class="profile-value">rajeshkumar@gmail.com</div>
+                    </div>
+                    <div class="profile-field">
+                        <div class="profile-label">Phone</div>
+                        <div class="profile-value">+91 9812332432</div>
+                    </div>
+                    <div class="profile-field">
+                        <div class="profile-label">Vehicle</div>
+                        <div class="profile-value">Hyundai Verna (2020)</div>
+                    </div>
+                    <div class="profile-field">
+                        <div class="profile-label">License Plate</div>
+                        <div class="profile-value">XYZ 1234</div>
+                    </div>
+                </div>
+                
+                <div class="panel-header">Account Settings</div>
+                <div class="profile-info">
+                    <div class="profile-field">
+                        <div class="profile-label">Preferred Payment Method</div>
+                        <div class="profile-value">Direct Deposit</div>
+                    </div>
+                    <div class="profile-field">
+                        <div class="profile-label">Notifications</div>
+                        <div class="profile-value">Enabled</div>
+                    </div>
+                    <div class="profile-field">
+                        <div class="profile-label">Language</div>
+                        <div class="profile-value">English</div>
+                    </div>
+                </div>
+                
+                <button id="logoutBtn" class="logout-btn">Logout</button>
+            </div>
+        </main>
+        
+        <nav>
+            <a href="#" class="nav-item active" data-screen="homeScreen">
+                <div class="nav-icon">🏠</div>
+                <div>Home</div>
+            </a>
+            <a href="#" class="nav-item" data-screen="earningsScreen">
+                <div class="nav-icon">💰</div>
+                <div>Earnings</div>
+            </a>
+            <a href="#" class="nav-item" data-screen="historyScreen">
+                <div class="nav-icon">📜</div>
+                <div>History</div>
+            </a>
+            <a href="#" class="nav-item" data-screen="profileScreen">
+                <div class="nav-icon">👤</div>
+                <div>Profile</div>
+            </a>
+        </nav>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Login functionality
+            const loginForm = document.getElementById('loginForm');
+            const loginScreen = document.getElementById('loginScreen');
+            const signupScreen = document.getElementById('signupScreen');
+            const appContainer = document.getElementById('appContainer');
+            const loginError = document.getElementById('loginError');
+            const signupError = document.getElementById('signupError');
+            const showSignupBtn = document.getElementById('showSignupBtn');
+            const showLoginBtn = document.getElementById('showLoginBtn');
+            const signupForm = document.getElementById('signupForm');
+            
+            // Switch between login and signup screens
+            showSignupBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                loginScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loginScreen.style.display = 'none';
+                    signupScreen.style.display = 'flex';
+                    signupError.style.display = 'none';
+                    signupForm.reset();
+                    setTimeout(() => {
+                        signupScreen.style.opacity = '1';
+                    }, 10);
+                }, 300);
+            });
+            
+            showLoginBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                signupScreen.style.opacity = '0';
+                setTimeout(() => {
+                    signupScreen.style.display = 'none';
+                    loginScreen.style.display = 'flex';
+                    loginError.style.display = 'none';
+                    loginForm.reset();
+                    setTimeout(() => {
+                        loginScreen.style.opacity = '1';
+                    }, 10);
+                }, 300);
+            });
+            
+            // Login form submission
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                
+                // Simple validation - in a real app, this would call an API
+                if (email && password) {
+                    // For demo purposes - any non-empty email/password combination works
+                    // In a real app, you would validate against backend API
+                    
+                    // Hide login screen and show app
+                    loginScreen.style.display = 'none';
+                    appContainer.style.display = 'flex';
+                    
+                    // For demo, set profile icon to first letter of email
+                    const profileIcon = document.getElementById('profileBtn');
+                    profileIcon.textContent = email.charAt(0).toUpperCase();
+                    
+                    // Store login state in session storage
+                    sessionStorage.setItem('isLoggedIn', 'true');
+                    if (document.getElementById('rememberMe').checked) {
+                        localStorage.setItem('rememberedUser', email);
+                    }
+                } else {
+                    loginError.style.display = 'block';
+                }
+            });
+            
+            // Signup form submission
+            signupForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const fullName = document.getElementById('fullName').value;
+                const email = document.getElementById('signupEmail').value;
+                const phone = document.getElementById('phone').value;
+                const password = document.getElementById('signupPassword').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                const vehicle = document.getElementById('vehicle').value;
+                const licensePlate = document.getElementById('licensePlate').value;
+                
+                // Validate form
+                if (!fullName || !email || !phone || !password || !confirmPassword || !vehicle || !licensePlate) {
+                    signupError.textContent = "Please fill out all fields.";
+                    signupError.style.display = "block";
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    signupError.textContent = "Passwords do not match.";
+                    signupError.style.display = "block";
+                    return;
+                }
+                
+                // In a real app, you would send this data to your backend API
+                // For demo purposes, we'll just simulate successful signup
+                console.log("Signup form submitted with:", { fullName, email, phone, vehicle, licensePlate });
+                
+                // Store user data in localStorage (just for demo purposes)
+                const userData = {
+                    fullName,
+                    email,
+                    phone,
+                    vehicle,
+                    licensePlate,
+                    createdAt: new Date().toISOString()
+                };
+                
+                localStorage.setItem('userData', JSON.stringify(userData));
+                
+                // Automatically log in the new user
+                signupScreen.style.display = 'none';
+                appContainer.style.display = 'flex';
+                
+                // Set profile data
+                const profileIcon = document.getElementById('profileBtn');
+                profileIcon.textContent = fullName.charAt(0).toUpperCase();
+                
+                // Update profile information
+                document.querySelector('.profile-name').textContent = fullName;
+                document.querySelector('.profile-value:nth-of-type(1)').textContent = email;
+                document.querySelector('.profile-value:nth-of-type(2)').textContent = phone;
+                document.querySelector('.profile-value:nth-of-type(3)').textContent = vehicle;
+                document.querySelector('.profile-value:nth-of-type(4)').textContent = licensePlate;
+                
+                // Store login state
+                sessionStorage.setItem('isLoggedIn', 'true');
+            });
+            
+            // Check if user is already logged in
+            if (sessionStorage.getItem('isLoggedIn') === 'true') {
+                loginScreen.style.display = 'none';
+                appContainer.style.display = 'flex';
+            }
+            
+            // Fill in remembered user if available
+            const rememberedUser = localStorage.getItem('rememberedUser');
+            if (rememberedUser) {
+                document.getElementById('email').value = rememberedUser;
+                document.getElementById('rememberMe').checked = true;
+            }
+            
+            // Logout functionality
+            const logoutBtn = document.getElementById('logoutBtn');
+            
+            logoutBtn.addEventListener('click', function() {
+                // Clear session storage
+                sessionStorage.removeItem('isLoggedIn');
+                
+                // Show login screen, hide app
+                loginScreen.style.display = 'flex';
+                appContainer.style.display = 'none';
+                
+                // Reset form (optional)
+                if (!document.getElementById('rememberMe').checked) {
+                    document.getElementById('loginForm').reset();
+                }
+                
+                // Reset status if online
+                const statusToggle = document.getElementById('statusToggle');
+                if (statusToggle.classList.contains('online')) {
+                    statusToggle.classList.remove('online');
+                    statusToggle.textContent = 'Offline';
+                    document.getElementById('noRides').style.display = 'none';
+                    document.getElementById('rideRequest').style.display = 'none';
+                    document.getElementById('activeRide').style.display = 'none';
+                    clearInterval(requestTimerInterval);
+                }
+            });
+            
+            // Add ripple effect to buttons
+            const buttons = document.querySelectorAll('button');
+            buttons.forEach(button => {
+                button.addEventListener('click', function(e) {
+                    const ripple = document.createElement('span');
+                    const rect = this.getBoundingClientRect();
+                    
+                    const size = Math.max(rect.width, rect.height);
+                    const x = e.clientX - rect.left - size / 2;
+                    const y = e.clientY - rect.top - size / 2;
+                    
+                    ripple.style.cssText = `
+                        position: absolute;
+                        width: ${size}px;
+                        height: ${size}px;
+                        top: ${y}px;
+                        left: ${x}px;
+                        background: rgba(255, 255, 255, 0.3);
+                        border-radius: 50%;
+                        transform: scale(0);
+                        pointer-events: none;
+                        animation: ripple 0.6s linear;
+                    `;
+                    
+                    this.appendChild(ripple);
+                    
+                    setTimeout(() => {
+                        ripple.remove();
+                    }, 600);
+                });
+            });
+            
+            // Navigation
+            const navItems = document.querySelectorAll('.nav-item');
+            const screens = document.querySelectorAll('#mainContent > div');
+            
+            navItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Remove active class from all nav items
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    
+                    // Add active class to clicked nav item
+                    this.classList.add('active');
+                    
+                    // Hide all screens
+                    screens.forEach(screen => screen.style.display = 'none');
+                    
+                    // Show the selected screen
+                    const screenId = this.getAttribute('data-screen');
+                    document.getElementById(screenId).style.display = 'block';
+                });
+            });
+            
+            // Status toggle
+            const statusToggle = document.getElementById('statusToggle');
+            const noRides = document.getElementById('noRides');
+            const requestTriggerBtn = document.getElementById('requestTriggerBtn');
+            
+            statusToggle.addEventListener('click', function() {
+                this.classList.toggle('online');
+                if (this.classList.contains('online')) {
+                    this.textContent = 'Online';
+                    noRides.style.display = 'block';
+                    
+                    // If going online, refresh user location
+                    getUserLocation();
+                } else {
+                    this.textContent = 'Offline';
+                    noRides.style.display = 'none';
+                    document.getElementById('rideRequest').style.display = 'none';
+                    document.getElementById('activeRide').style.display = 'none';
+                    clearInterval(requestTimerInterval);
+                    
+                    // Clear simulation if it's running
+                    if (simulationInterval) {
+                        clearInterval(simulationInterval);
+                        simulationInterval = null;
+                    }
+                }
+            });
+            
+            // Trigger ride request manually
+            requestTriggerBtn.addEventListener('click', function() {
+                noRides.style.display = 'none';
+                document.getElementById('rideRequest').style.display = 'block';
+                startRequestTimer();
+            });
+            
+            // Profile button
+            const profileBtn = document.getElementById('profileBtn');
+            
+            profileBtn.addEventListener('click', function() {
+                // Hide all screens
+                screens.forEach(screen => screen.style.display = 'none');
+                
+                // Show profile screen
+                document.getElementById('profileScreen').style.display = 'block';
+                
+                // Update nav items
+                navItems.forEach(nav => nav.classList.remove('active'));
+                document.querySelector('[data-screen="profileScreen"]').classList.add('active');
+            });
+            
+            // Ride request timer
+            let requestTimer = 15;
+            let requestTimerInterval;
+            
+            function startRequestTimer() {
+                requestTimer = 15;
+                document.querySelector('.request-timer').textContent = requestTimer + 's to respond';
+                
+                requestTimerInterval = setInterval(() => {
+                    requestTimer--;
+                    const timerElement = document.querySelector('.request-timer');
+                    timerElement.textContent = requestTimer + 's to respond';
+                    
+                    // Add color animation for urgency
+                    if (requestTimer <= 5) {
+                        timerElement.style.color = 'var(--danger)';
+                        timerElement.style.fontWeight = 'bold';
+                        timerElement.style.fontSize = '1.1rem';
+                    }
+                    
+                    if (requestTimer <= 0) {
+                        clearInterval(requestTimerInterval);
+                        document.getElementById('rideRequest').style.display = 'none';
+                        noRides.style.display = 'block';
+                    }
+                }, 1000);
+            }
+            
+            // Accept ride button
+            const acceptBtn = document.getElementById('acceptBtn');
+            
+            acceptBtn.addEventListener('click', function() {
+                clearInterval(requestTimerInterval);
+                document.getElementById('rideRequest').style.display = 'none';
+                document.getElementById('activeRide').style.display = 'block';
+                document.getElementById('pickupActions').style.display = 'flex';
+                document.getElementById('startActions').style.display = 'none';
+                document.getElementById('dropoffActions').style.display = 'none';
+                
+                // Add the ride markers and route
+                addRideMarkers(pickupPosition, dropoffPosition);
+            });
+            
+            // Decline ride button
+            const declineBtn = document.getElementById('declineBtn');
+            
+            declineBtn.addEventListener('click', function() {
+                clearInterval(requestTimerInterval);
+                document.getElementById('rideRequest').style.display = 'none';
+                noRides.style.display = 'block';
+            });
+            
+            // Arrived button
+            const arrivedBtn = document.getElementById('arrivedBtn');
+            
+            arrivedBtn.addEventListener('click', function() {
+                document.getElementById('pickupActions').style.display = 'none';
+                document.getElementById('startActions').style.display = 'flex';
+                
+                // Update map - zoom to pickup location
+                map.flyTo({
+                    center: pickupPosition,
+                    zoom: 17,
+                    essential: true
+                });
+                
+                // Simulate driver arrival at pickup
+                driverPosition = [...pickupPosition];
+                driverMarker.setLngLat(driverPosition);
+            });
+            
+            // Start ride button
+            const startRideBtn = document.getElementById('startRideBtn');
+            
+            startRideBtn.addEventListener('click', function() {
+                document.getElementById('startActions').style.display = 'none';
+                document.getElementById('dropoffActions').style.display = 'flex';
+                
+                // Update driver position to pickup location
+                driverPosition = [...pickupPosition];
+                driverMarker.setLngLat(driverPosition);
+                
+                // Show route to destination
+                addRoute(driverPosition, dropoffPosition);
+            });
+            
+            // Complete trip button
+            const completeBtn = document.getElementById('completeBtn');
+            
+            completeBtn.addEventListener('click', function() {
+                document.getElementById('activeRide').style.display = 'none';
+                noRides.style.display = 'block';
+                
+                // Update map - remove route and markers
+                if (map.getSource('route')) {
+                    map.removeLayer('route');
+                    map.removeSource('route');
+                }
+                
+                if (window.pickupMarker) pickupMarker.remove();
+                if (window.dropoffMarker) dropoffMarker.remove();
+                
+                // Move driver to dropoff location
+                driverPosition = [...dropoffPosition];
+                driverMarker.setLngLat(driverPosition);
+                
+                // Focus map on driver
+                map.flyTo({
+                    center: driverPosition,
+                    zoom: 15,
+                    essential: true
+                });
+                
+                // Simulate a new ride request after 5 seconds
+                setTimeout(() => {
+                    noRides.style.display = 'none';
+                    document.getElementById('rideRequest').style.display = 'block';
+                    startRequestTimer();
+                    
+                    // Create notification for the ride request
+                    const rideData = {
+                        type: 'Standard Ride',
+                        price: '1123.0',
+                        pickup: 'Munipally',
+                        dropoff: 'Sangareddy'
+                    };
+                    
+                    createRideRequestNotification(rideData);
+                }, 5000);
+            });
+            
+            // Notification system
+            const notificationBtn = document.getElementById('notificationBtn');
+            const notificationBadge = document.getElementById('notificationBadge');
+            const notificationDropdown = document.getElementById('notificationDropdown');
+            const notificationList = document.getElementById('notificationList');
+            const noNotifications = document.getElementById('noNotifications');
+            const clearNotificationsBtn = document.getElementById('clearNotifications');
+            
+            // Toggle notification dropdown
+            notificationBtn.addEventListener('click', function() {
+                notificationDropdown.style.display = notificationDropdown.style.display === 'block' ? 'none' : 'block';
+                if (notificationDropdown.style.display === 'block') {
+                    notificationBadge.style.display = 'none';
+                }
+            });
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function(event) {
+                if (!notificationBtn.contains(event.target) && !notificationDropdown.contains(event.target)) {
+                    notificationDropdown.style.display = 'none';
+                }
+            });
+            
+            // Clear all notifications
+            clearNotificationsBtn.addEventListener('click', function() {
+                notificationList.innerHTML = '';
+                notificationList.appendChild(noNotifications);
+                noNotifications.style.display = 'block';
+                notificationBadge.style.display = 'none';
+                notificationDropdown.style.display = 'none';
+            });
+            
+            // Function to create a ride request notification
+            function createRideRequestNotification(rideData) {
+                // Hide no notifications message
+                noNotifications.style.display = 'none';
+                
+                // Create notification item
+                const notification = document.createElement('div');
+                notification.className = 'notification-item';
+                
+                // Create notification content
+                notification.innerHTML = `
+                    <div class="notification-title">New Ride Request</div>
+                    <div class="notification-content">
+                        <div>${rideData.type} - ₹${rideData.price}</div>
+                        <div>From: ${rideData.pickup}</div>
+                        <div>To: ${rideData.dropoff}</div>
+                    </div>
+                    <div class="notification-time">Just now</div>
+                    <div class="notification-actions">
+                        <button class="notification-btn notification-decline">Decline</button>
+                        <button class="notification-btn notification-accept">Accept</button>
+                    </div>
+                `;
+                
+                // Add to notification list
+                notificationList.prepend(notification);
+                
+                // Show badge
+                notificationBadge.style.display = 'flex';
+                notificationBadge.textContent = document.querySelectorAll('.notification-item').length;
+                
+                // Handle accept/decline buttons
+                const acceptBtn = notification.querySelector('.notification-accept');
+                const declineBtn = notification.querySelector('.notification-decline');
+                
+                acceptBtn.addEventListener('click', function() {
+                    // Same action as accepting from the main ride request
+                    document.getElementById('rideRequest').style.display = 'none';
+                    document.getElementById('activeRide').style.display = 'block';
+                    document.getElementById('pickupActions').style.display = 'flex';
+                    document.getElementById('startActions').style.display = 'none';
+                    document.getElementById('dropoffActions').style.display = 'none';
+                    
+                    // Add the ride markers and route
+                    addRideMarkers(pickupPosition, dropoffPosition);
+                    
+                    // Remove notification
+                    notification.remove();
+                    
+                    // Update badge count
+                    const count = document.querySelectorAll('.notification-item').length;
+                    if (count === 0) {
+                        notificationBadge.style.display = 'none';
+                        noNotifications.style.display = 'block';
+                    } else {
+                        notificationBadge.textContent = count;
+                    }
+                    
+                    // Close dropdown
+                    notificationDropdown.style.display = 'none';
+                });
+                
+                declineBtn.addEventListener('click', function() {
+                    // Remove notification
+                    notification.remove();
+                    
+                    // Update badge count
+                    const count = document.querySelectorAll('.notification-item').length;
+                    if (count === 0) {
+                        notificationBadge.style.display = 'none';
+                        noNotifications.style.display = 'block';
+                    } else {
+                        notificationBadge.textContent = count;
+                    }
+                });
+                
+                return notification;
+            }
+            
+            // Modify the request trigger to also create a notification
+            requestTriggerBtn.addEventListener('click', function() {
+                noRides.style.display = 'none';
+                document.getElementById('rideRequest').style.display = 'block';
+                startRequestTimer();
+                
+                // Create notification for the ride request
+                const rideData = {
+                    type: 'Standard Ride',
+                    price: '1123.0',
+                    pickup: 'Munipally',
+                    dropoff: 'Sangareddy'
+                };
+                
+                createRideRequestNotification(rideData);
+            });
+            
+            // Mapbox configuration
+            mapboxgl.accessToken = 'pk.eyJ1IjoibWFycmlhbnNodWwiLCJhIjoiY204engxbjkwMGdkZjJqcG5pMjN1d2Z4MCJ9.EiL8f-TjC6ho92bTCKShtw';
+            
+            // Default fallback position (Munipally, Telangana, India - 502345)
+            let driverPosition = [78.0831, 17.9149];
+            let pickupPosition = [78.0931, 17.9229]; // Example pickup point near Munipally
+            let dropoffPosition = [78.0731, 17.8999]; // Example dropoff point near Munipally
+            
+            // Initialize map
+            const map = new mapboxgl.Map({
+                container: 'map',
+                style: 'mapbox://styles/mapbox/dark-v11',
+                center: driverPosition, // Munipally, Telangana
+                zoom: 14,
+                attributionControl: false
+            });
+            
+            // Add navigation controls
+            map.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
+            
+            // Create driver marker element
+            const driverMarkerElement = document.createElement('div');
+            driverMarkerElement.className = 'driver-marker';
+            
+            // Add driver marker to map
+            const driverMarker = new mapboxgl.Marker(driverMarkerElement)
+                .setLngLat(driverPosition)
+                .addTo(map);
+            
+            // Get user's actual location
+            function getUserLocation() {
+                // Show a loading indicator or message
+                const mapOverlay = document.querySelector('.map-overlay');
+                const loadingElement = document.createElement('div');
+                loadingElement.id = 'locationLoading';
+                loadingElement.innerHTML = '<div class="loading-spinner"></div><div style="text-align: center; margin-top: 10px;">Getting your location...</div>';
+                mapOverlay.appendChild(loadingElement);
+                
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        // Success callback
+                        (position) => {
+                            // Remove loading indicator
+                            document.getElementById('locationLoading').remove();
+                            
+                            // Update driver position to real location
+                            driverPosition = [position.coords.longitude, position.coords.latitude];
+                            
+                            // Update marker and map center
+                            driverMarker.setLngLat(driverPosition);
+                            map.flyTo({
+                                center: driverPosition,
+                                zoom: 15,
+                                essential: true
+                            });
+                            
+                            // Add a popup to the marker showing "You are here"
+                            new mapboxgl.Popup()
+                                .setLngLat(driverPosition)
+                                .setHTML("<strong>You are here</strong>")
+                                .addTo(map);
+                            
+                            // Watch position changes
+                            navigator.geolocation.watchPosition(
+                                (newPosition) => {
+                                    // Only update if position changed significantly
+                                    const newCoords = [newPosition.coords.longitude, newPosition.coords.latitude];
+                                    const distance = calculateDistance(driverPosition, newCoords);
+                                    
+                                    // If moved more than 10 meters, update position
+                                    if (distance > 0.01) {
+                                        driverPosition = newCoords;
+                                        driverMarker.setLngLat(driverPosition);
+                                    }
+                                },
+                                // Error callback for watch position
+                                (error) => {
+                                    console.error('Error watching position:', error);
+                                    // Continue with last known position
+                                },
+                                // Options
+                                {
+                                    enableHighAccuracy: true,
+                                    maximumAge: 10000, // Accept positions up to 10 seconds old
+                                    timeout: 5000 // Wait up to 5 seconds for a position
+                                }
+                            );
+                        },
+                        // Error callback
+                        (error) => {
+                            console.error('Error getting location:', error);
+                            document.getElementById('locationLoading').remove();
+                            
+                            // Show error message
+                            const errorElement = document.createElement('div');
+                            errorElement.className = 'alert alert-warning';
+                            errorElement.style.marginTop = '10px';
+                            
+                            switch(error.code) {
+                                case error.PERMISSION_DENIED:
+                                    errorElement.textContent = "Location access denied. Using default location (Munipally, Telangana).";
+                                    break;
+                                case error.POSITION_UNAVAILABLE:
+                                    errorElement.textContent = "Location unavailable. Using default location (Munipally, Telangana).";
+                                    break;
+                                case error.TIMEOUT:
+                                    errorElement.textContent = "Location request timed out. Using default location (Munipally, Telangana).";
+                                    break;
+                                default:
+                                    errorElement.textContent = "Unknown error getting location. Using default location (Munipally, Telangana).";
+                            }
+                            
+                            mapOverlay.appendChild(errorElement);
+                            
+                            // Remove error message after 5 seconds
+                            setTimeout(() => {
+                                errorElement.remove();
+                            }, 5000);
+                            
+                            // Generate pickup and dropoff points near the default location
+                            pickupPosition = [
+                                driverPosition[0] + 0.01, 
+                                driverPosition[1] + 0.01
+                            ];
+                            
+                            dropoffPosition = [
+                                driverPosition[0] - 0.01, 
+                                driverPosition[1] - 0.01
+                            ];
+                            
+                            // Update marker and map center
+                            driverMarker.setLngLat(driverPosition);
+                            map.flyTo({
+                                center: driverPosition,
+                                zoom: 14,
+                                essential: true
+                            });
+                            
+                            // Add a popup to the marker showing "You are here"
+                            new mapboxgl.Popup()
+                                .setLngLat(driverPosition)
+                                .setHTML("<strong>Your location (Munipally)</strong>")
+                                .addTo(map);
+                            
+                            // Use default position and continue
+                            simulateDriverMovement();
+                        },
+                        // Options
+                        {
+                            enableHighAccuracy: true,
+                            maximumAge: 30000, // Accept positions up to 30 seconds old
+                            timeout: 10000 // Wait up to 10 seconds for a position
+                        }
+                    );
+                } else {
+                    console.error('Geolocation not supported by browser');
+                    document.getElementById('locationLoading').remove();
+                    
+                    // Show error message
+                    const errorElement = document.createElement('div');
+                    errorElement.className = 'alert alert-warning';
+                    errorElement.style.marginTop = '10px';
+                    errorElement.textContent = "Your browser doesn't support geolocation. Using default location (Munipally, Telangana).";
+                    mapOverlay.appendChild(errorElement);
+                    
+                    // Remove error message after 5 seconds
+                    setTimeout(() => {
+                        errorElement.remove();
+                    }, 5000);
+                    
+                    // Use default position and continue
+                    simulateDriverMovement();
+                }
+            }
+            
+            // Calculate distance between two points (simple approximation)
+            function calculateDistance(point1, point2) {
+                const dx = point1[0] - point2[0];
+                const dy = point1[1] - point2[1];
+                return Math.sqrt(dx * dx + dy * dy);
+            }
+            
+            // Simulate driver movement (only used if geolocation fails)
+            function simulateDriverMovement() {
+                // Clear any existing simulation
+                if (simulationInterval) {
+                    clearInterval(simulationInterval);
+                }
+                
+                // Start ongoing simulation
+                simulationInterval = setInterval(() => {
+                    // Randomly adjust position slightly
+                    driverPosition = [
+                        driverPosition[0] + (Math.random() - 0.5) * 0.001,
+                        driverPosition[1] + (Math.random() - 0.5) * 0.001
+                    ];
+                    driverMarker.setLngLat(driverPosition);
+                }, 2000);
+            }
+            
+            // Only use simulation if geolocation fails
+            let simulationInterval;
+            
+            // Map control buttons
+            document.getElementById('centerMapBtn').addEventListener('click', function() {
+                map.flyTo({
+                    center: driverPosition,
+                    zoom: 15,
+                    essential: true
+                });
+            });
+            
+            document.getElementById('zoomInBtn').addEventListener('click', function() {
+                map.zoomIn();
+            });
+            
+            document.getElementById('zoomOutBtn').addEventListener('click', function() {
+                map.zoomOut();
+            });
+            
+            // Function to add a route to the map
+            function addRoute(start, end) {
+                // Check if a route layer already exists and remove it
+                if (map.getSource('route')) {
+                    map.removeLayer('route');
+                    map.removeSource('route');
+                }
+                
+                // Make a request to the Mapbox Directions API
+                const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${start[0]},${start[1]};${end[0]},${end[1]}?steps=true&geometries=geojson&access_token=${mapboxgl.accessToken}`;
+                
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.routes && data.routes.length > 0) {
+                            const route = data.routes[0];
+                            const routeCoordinates = route.geometry.coordinates;
+                            
+                            // Add the route to the map
+                            map.addSource('route', {
+                                'type': 'geojson',
+                                'data': {
+                                    'type': 'Feature',
+                                    'properties': {},
+                                    'geometry': {
+                                        'type': 'LineString',
+                                        'coordinates': routeCoordinates
+                                    }
+                                }
+                            });
+                            
+                            map.addLayer({
+                                'id': 'route',
+                                'type': 'line',
+                                'source': 'route',
+                                'layout': {
+                                    'line-join': 'round',
+                                    'line-cap': 'round'
+                                },
+                                'paint': {
+                                    'line-color': '#4299e1',
+                                    'line-width': 4,
+                                    'line-opacity': 0.8
+                                }
+                            });
+                            
+                            // Fit the map to the route
+                            const bounds = new mapboxgl.LngLatBounds();
+                            
+                            routeCoordinates.forEach(coord => {
+                                bounds.extend(coord);
+                            });
+                            
+                            map.fitBounds(bounds, {
+                                padding: 80,
+                                duration: 1000
+                            });
+                            
+                            // Update ride information
+                            if (document.getElementById('activeRide').style.display === 'block') {
+                                // Format the duration from seconds to minutes
+                                const duration = Math.round(route.duration / 60);
+                                const distance = (route.distance / 1000).toFixed(1);
+                                
+                                // Update UI with this information if needed
+                                console.log(`Route information: ${duration} min • ${distance} km`);
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error getting directions:', error);
+                        
+                        // Fallback to straight line if API fails
+                        map.addSource('route', {
+                            'type': 'geojson',
+                            'data': {
+                                'type': 'Feature',
+                                'properties': {},
+                                'geometry': {
+                                    'type': 'LineString',
+                                    'coordinates': [start, end]
+                                }
+                            }
+                        });
+                        
+                        map.addLayer({
+                            'id': 'route',
+                            'type': 'line',
+                            'source': 'route',
+                            'layout': {
+                                'line-join': 'round',
+                                'line-cap': 'round'
+                            },
+                            'paint': {
+                                'line-color': '#e53e3e',
+                                'line-width': 4,
+                                'line-opacity': 0.8
+                            }
+                        });
+                        
+                        // Fit map to route
+                        const bounds = new mapboxgl.LngLatBounds()
+                            .extend(start)
+                            .extend(end);
+                        
+                        map.fitBounds(bounds, {
+                            padding: 80,
+                            duration: 1000
+                        });
+                    });
+            }
+            
+            // Function to add pickup/dropoff markers
+            function addRideMarkers(pickup, dropoff) {
+                // Remove existing markers if any
+                if (window.pickupMarker) pickupMarker.remove();
+                if (window.dropoffMarker) dropoffMarker.remove();
+                
+                // Create pickup marker
+                window.pickupMarker = new mapboxgl.Marker({ color: '#38a169' })
+                    .setLngLat(pickup)
+                    .setPopup(new mapboxgl.Popup().setHTML("<strong>Pickup</strong><br>Munipally"))
+                    .addTo(map);
+                
+                // Create dropoff marker
+                window.dropoffMarker = new mapboxgl.Marker({ color: '#e53e3e' })
+                    .setLngLat(dropoff)
+                    .setPopup(new mapboxgl.Popup().setHTML("<strong>Dropoff</strong><br>Sangareddy"))
+                    .addTo(map);
+                
+                // Add route line
+                addRoute(pickup, dropoff);
+                
+                // Adjust map to show both points
+                const bounds = new mapboxgl.LngLatBounds()
+                    .extend(pickup)
+                    .extend(dropoff);
+                
+                map.fitBounds(bounds, {
+                    padding: 80,
+                    duration: 1000
+                });
+            }
+            
+            // Make navigate buttons functional
+            const navigateButtons = document.querySelectorAll('.btn-navigate');
+            
+            navigateButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Get the current stage
+                    const isPickup = document.getElementById('pickupActions').style.display === 'flex';
+                    
+                    if (isPickup) {
+                        // Navigate to pickup - show route from driver to pickup
+                        addRoute(driverPosition, pickupPosition);
+                        
+                        // Focus map on this route
+                        const bounds = new mapboxgl.LngLatBounds()
+                            .extend(driverPosition)
+                            .extend(pickupPosition);
+                        
+                        map.fitBounds(bounds, {
+                            padding: 80,
+                            duration: 1000
+                        });
+                    } else {
+                        // Navigate to dropoff - show route from pickup to dropoff
+                        addRoute(pickupPosition, dropoffPosition);
+                        
+                        // Focus map on this route
+                        const bounds = new mapboxgl.LngLatBounds()
+                            .extend(pickupPosition)
+                            .extend(dropoffPosition);
+                        
+                        map.fitBounds(bounds, {
+                            padding: 80,
+                            duration: 1000
+                        });
+                    }
+                });
+            });
+            
+            // Make sure map is ready before using it
+            map.on('load', function() {
+                console.log('Map loaded successfully');
+                
+                // Add a popup to indicate the default location if needed
+                if (!navigator.geolocation) {
+                    new mapboxgl.Popup()
+                        .setLngLat(driverPosition)
+                        .setHTML("<strong>Your location (Munipally)</strong>")
+                        .addTo(map);
+                }
+                
+                // Get user's real location once map is loaded
+                getUserLocation();
+            });
+        });
+    </script>
+</body>
+</html>
